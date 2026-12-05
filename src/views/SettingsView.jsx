@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 import HabitForm from '../components/HabitForm.jsx';
+import HabitIcon from '../habitIcons.jsx';
 
 const SettingsView = React.memo(function SettingsView({ habits, showAddHabit, setShowAddHabit, editingHabit, setEditingHabit, addHabit, updateHabit, deleteHabit }) {
   return (
@@ -26,7 +27,7 @@ const SettingsView = React.memo(function SettingsView({ habits, showAddHabit, se
             {habits.map(habit => (
               <div key={habit.id} className="bg-slate-700/30 rounded-xl p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl">{habit.icon}</span>
+                  <HabitIcon name={habit.icon} className="w-8 h-8" />
                   <div>
                     <h3 className="font-semibold">{habit.name}</h3>
                     <p className="text-sm text-slate-400">Target: {habit.weeklyTarget} times/week</p>

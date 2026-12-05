@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { HABIT_ICONS, DEFAULT_HABIT_ICON, resolveHabitIcon } from '../habitIcons.jsx';
 
 export default function HabitForm({ habit, onSave, onCancel }) {
   const [name, setName] = useState(habit?.name || '');
-  const [icon, setIcon] = useState(habit?.icon || '📝');
+  const [icon, setIcon] = useState(resolveHabitIcon(habit?.icon));
   const [weeklyTarget, setWeeklyTarget] = useState(habit?.weeklyTarget || 7);
   const [color, setColor] = useState(habit?.color || 'bg-blue-500');
 
@@ -12,8 +13,6 @@ export default function HabitForm({ habit, onSave, onCancel }) {
     'bg-blue-500', 'bg-indigo-500', 'bg-purple-500', 'bg-pink-500',
     'bg-cyan-500', 'bg-teal-500', 'bg-lime-500', 'bg-rose-500'
   ];
-
-  const commonIcons = ['💪', '🏃', '📚', '🧘', '🎨', '💻', '🎵', '🌱', '🔨', '✍️', '🧠', '❤️', '⚡', '🎯', '🔥', '🚀'];
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -32,7 +31,7 @@ export default function HabitForm({ habit, onSave, onCancel }) {
     
     // Reset form
     setName('');
-    setIcon('📝');
+    setIcon(DEFAULT_HABIT_ICON);
     setWeeklyTarget(7);
     setColor('bg-blue-500');
   }
@@ -63,28 +62,22 @@ export default function HabitForm({ habit, onSave, onCancel }) {
 
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">Icon</label>
-            <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 mb-2">
-              {commonIcons.map(emoji => (
+            <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
+              {Object.entries(HABIT_ICONS).map(([key, { label, Icon }]) => (
                 <button
-                  key={emoji}
+                  key={key}
                   type="button"
-                  onClick={() => setIcon(emoji)}
-                  className={`text-2xl p-2 rounded-lg transition-all ${
-                    icon === emoji ? 'bg-blue-500 scale-110 ring-2 ring-blue-400' : 'bg-slate-700 hover:bg-slate-600'
+                  title={label}
+                  aria-label={label}
+                  onClick={() => setIcon(key)}
+                  className={`p-2 rounded-lg flex items-center justify-center transition-all ${
+                    icon === key ? 'bg-blue-500 scale-110 ring-2 ring-blue-400' : 'bg-slate-700 hover:bg-slate-600'
                   }`}
                 >
-                  {emoji}
+                  <Icon className="w-5 h-5" />
                 </button>
               ))}
             </div>
-            <input
-              type="text"
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-              placeholder="Or enter custom emoji"
-              className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              maxLength={4}
-            />
           </div>
 
           <div>
