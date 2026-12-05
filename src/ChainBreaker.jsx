@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, Flame, Trophy, Award, Star, BarChart3, Settings } from 'lucide-react';
+import { Calendar, Flame, Trophy, Award, Star, BarChart3, Settings, Sparkles } from 'lucide-react';
 import NavButton from './components/NavButton.jsx';
 import DashboardView from './views/DashboardView.jsx';
 import WeekView from './views/WeekView.jsx';
 import MonthView from './views/MonthView.jsx';
 import StatsView from './views/StatsView.jsx';
 import SettingsView from './views/SettingsView.jsx';
+import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, computeAchievementProgress, getRank, RANKS } from './achievements.js';
 
 const storage = (() => {
   if (typeof window === 'undefined') {
@@ -21,20 +22,6 @@ const storage = (() => {
     }
   };
 })();
-
-// Achievement definitions
-const ACHIEVEMENTS = [
-  { id: 'first_step', name: 'First Step', icon: '🎯', description: 'Complete your first habit', requirement: 1, type: 'total_completions' },
-  { id: 'week_warrior', name: 'Week Warrior', icon: '⚔️', description: 'Complete all habits for 7 days', requirement: 7, type: 'perfect_days' },
-  { id: 'streak_5', name: '5 Day Streak', icon: '🔥', description: 'Maintain a 5 day streak', requirement: 5, type: 'max_streak' },
-  { id: 'streak_10', name: '10 Day Streak', icon: '🚀', description: 'Maintain a 10 day streak', requirement: 10, type: 'max_streak' },
-  { id: 'streak_30', name: '30 Day Master', icon: '👑', description: 'Maintain a 30 day streak', requirement: 30, type: 'max_streak' },
-  { id: 'century', name: 'Century Club', icon: '💯', description: 'Complete 100 habits total', requirement: 100, type: 'total_completions' },
-  { id: 'consistency', name: 'Consistency King', icon: '💎', description: 'Maintain 80% completion rate for a month', requirement: 80, type: 'monthly_rate' },
-  { id: 'early_bird', name: 'Early Bird', icon: '🌅', description: 'Complete morning walk 10 times', requirement: 10, type: 'habit_specific', habitId: 'walk' },
-  { id: 'builder', name: 'Builder Badge', icon: '🔨', description: 'Complete 5 weekend builds', requirement: 5, type: 'habit_specific', habitId: 'build' },
-  { id: 'no_scroll_master', name: 'Digital Detox', icon: '📵', description: 'No doomscroll for 14 days straight', requirement: 14, type: 'habit_specific', habitId: 'noScroll' },
-];
 
 const QUOTES = [
   "You will never always feel motivated, so learn to be disciplined.",
@@ -140,9 +127,9 @@ const QUOTES = [
 ];
 
 const DEFAULT_HABITS = [
-  { id: 'walk', name: '30-min Morning Walk', icon: '🚶', streak: 0, weeklyTarget: 7, color: 'bg-green-500', category: 'health' },
-  { id: 'noScroll', name: 'No Doomscroll After Work', icon: '🚫', streak: 0, weeklyTarget: 7, color: 'bg-blue-500', category: 'productivity' },
-  { id: 'build', name: 'Weekend Build', icon: '🔨', streak: 0, weeklyTarget: 1, color: 'bg-purple-500', category: 'creativity' }
+  { id: 'walk', name: '30-min Morning Walk', icon: 'footprints', streak: 0, weeklyTarget: 7, color: 'bg-green-500', category: 'health' },
+  { id: 'noScroll', name: 'No Doomscroll After Work', icon: 'ban', streak: 0, weeklyTarget: 7, color: 'bg-blue-500', category: 'productivity' },
+  { id: 'build', name: 'Weekend Build', icon: 'hammer', streak: 0, weeklyTarget: 1, color: 'bg-purple-500', category: 'creativity' }
 ];
 
 export default function ChainBreaker() {
@@ -179,6 +166,10 @@ export default function ChainBreaker() {
   const saveTimeoutRef = useRef(null);
 
   const stats = useMemo(() => calculateStats(), [completions, habits]);
+  const achievementProgress = useMemo(
+    () => computeAchievementProgress({ stats, completions, habits, level, xp }),
+    [stats, completions, habits, level, xp]
+  );
 
   useEffect(() => {
     loadData();
@@ -205,8 +196,8 @@ export default function ChainBreaker() {
     if (loading) {
       return;
     }
-    checkAchievements(stats, completions);
-  }, [stats, completions, achievements, loading]);
+    checkAchievements(achievementProgress);
+  }, [achievementProgress, achievements, loading]);
 
   useEffect(() => {
     const nextLevel = Math.floor(xp / 100) + 1;
@@ -370,48 +361,24 @@ export default function ChainBreaker() {
     }
   }
 
-  function checkAchievements(currentStats, completionData) {
-    if (!habits || habits.length === 0 || !completionData) {
+  function checkAchievements(progress) {
+    if (!habits || habits.length === 0 || !progress) {
       return;
     }
 
-    const newUnlocked = [];
-
-    ACHIEVEMENTS.forEach(achievement => {
-      if (achievements.includes(achievement.id)) return;
-
-      let unlocked = false;
-
-      switch (achievement.type) {
-        case 'total_completions':
-          unlocked = currentStats.totalCompletions >= achievement.requirement;
-          break;
-        case 'max_streak':
-          unlocked = currentStats.maxStreak >= achievement.requirement;
-          break;
-        case 'perfect_days':
-          unlocked = currentStats.perfectDays >= achievement.requirement;
-          break;
-        case 'habit_specific':
-          const habitCompletions = Object.keys(completionData).filter(
-            dateKey => completionData[dateKey][achievement.habitId]
-          ).length;
-          unlocked = habitCompletions >= achievement.requirement;
-          break;
-        case 'monthly_rate':
-          unlocked = currentStats.currentMonthRate >= achievement.requirement;
-          break;
-      }
-
-      if (unlocked) {
-        newUnlocked.push(achievement.id);
-        setNewAchievement(achievement);
-        setTimeout(() => setNewAchievement(null), 4000);
-      }
+    const newUnlocked = ACHIEVEMENTS.filter(achievement => {
+      if (achievements.includes(achievement.id)) return false;
+      const p = progress[achievement.id];
+      return p && p.current >= p.target;
     });
 
     if (newUnlocked.length > 0) {
-      setAchievements([...achievements, ...newUnlocked]);
+      const latest = newUnlocked[newUnlocked.length - 1];
+      setNewAchievement(newUnlocked.length > 1
+        ? { ...latest, name: `${latest.name} +${newUnlocked.length - 1} more` }
+        : latest);
+      setTimeout(() => setNewAchievement(null), 4000);
+      setAchievements([...achievements, ...newUnlocked.map(a => a.id)]);
     }
   }
 
@@ -637,47 +604,48 @@ export default function ChainBreaker() {
     );
   }
 
+  const rankInfo = getRank(level).current;
+  const RankIcon = rankInfo.icon;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
       {/* Header */}
-      <div className="bg-slate-800/50 backdrop-blur border-b border-slate-700 sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg flex items-center justify-center">
-                <Flame className="w-6 h-6" />
+      <div className="bg-slate-800/60 backdrop-blur border-b border-slate-700/60 sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center shrink-0">
+                <Flame className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent truncate">
                   ChainBreaker
                 </h1>
-                <p className="text-xs text-slate-400">Breaking patterns, building momentum</p>
+                <p className="hidden sm:block text-xs text-slate-400">Breaking patterns, building momentum</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              {/* Level Badge */}
-              <div className="bg-purple-500/20 border border-purple-500/50 rounded-lg px-4 py-2">
-                <div className="flex items-center gap-2">
-                  <Star className="w-5 h-5 text-purple-400" />
-                  <div>
-                    <div className="text-xs text-slate-400">Level</div>
-                    <div className="text-lg font-bold">{level}</div>
-                  </div>
+            {/* Level pill: rank icon, level and XP bar */}
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 bg-purple-500/15 border border-purple-500/40 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 min-w-[11rem] sm:min-w-[14rem] max-w-[60vw] sm:max-w-none">
+              <RankIcon className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-semibold">Lv {level}</span>
+                  <span className="text-[11px] sm:text-xs text-slate-300 truncate">{rankInfo.title}</span>
                 </div>
-                <div className="mt-1 w-24 bg-slate-700 rounded-full h-1.5">
-                  <div 
+                <div className="mt-1 h-1 sm:h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                  <div
                     className="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all"
                     style={{ width: `${xpProgress}%` }}
                   />
                 </div>
-                <div className="text-xs text-slate-400 mt-1">{xpToNextLevel} XP to next level</div>
+                <div className="text-[11px] sm:text-xs text-slate-400 mt-1">{xpToNextLevel} XP to next level</div>
               </div>
             </div>
           </div>
 
           {/* Navigation */}
-          <div className="flex gap-2 mt-4 overflow-x-auto pb-2 -mb-2 whitespace-nowrap">
+          <div className="flex gap-2 mt-3 sm:mt-4 overflow-x-auto pb-1 -mb-1 whitespace-nowrap">
             <NavButton active={view === 'dashboard'} onClick={() => setView('dashboard')} icon={<BarChart3 className="w-4 h-4" />}>
               Dashboard
             </NavButton>
@@ -700,7 +668,7 @@ export default function ChainBreaker() {
       {/* Success Toast */}
       {showSuccess && (
         <div className="fixed top-24 right-8 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg animate-bounce z-50">
-          ✨ +10 XP! Keep going!
+          <span className="flex items-center gap-2"><Sparkles className="w-4 h-4" /> +10 XP! Keep going!</span>
         </div>
       )}
 
@@ -711,7 +679,7 @@ export default function ChainBreaker() {
             <Award className="w-8 h-8" />
             <div>
               <div className="font-bold text-lg">Achievement Unlocked!</div>
-              <div className="text-sm opacity-90">{newAchievement.icon} {newAchievement.name}</div>
+              <div className="text-sm opacity-90 flex items-center gap-2">{(() => { const AchIcon = newAchievement.icon; return <AchIcon className="w-4 h-4" />; })()} {newAchievement.name}</div>
             </div>
           </div>
         </div>
@@ -738,7 +706,7 @@ export default function ChainBreaker() {
         {view === 'dashboard' && <DashboardView habits={habits} completions={completions} stats={stats} toggleHabit={toggleHabit} getDateKey={getDateKey} quote={QUOTES[quoteIndex]} />}
         {view === 'week' && <WeekView habits={habits} completions={completions} currentDate={currentDate} setCurrentDate={setCurrentDate} toggleHabit={toggleHabit} getDateKey={getDateKey} />}
         {view === 'month' && <MonthView habits={habits} completions={completions} currentDate={currentDate} setCurrentDate={setCurrentDate} toggleHabit={toggleHabit} getDateKey={getDateKey} />}
-        {view === 'stats' && <StatsView achievements={achievements} stats={stats} level={level} xp={xp} allAchievements={ACHIEVEMENTS} />}
+        {view === 'stats' && <StatsView achievements={achievements} stats={stats} level={level} xp={xp} allAchievements={ACHIEVEMENTS} ranks={RANKS} progress={achievementProgress} categories={ACHIEVEMENT_CATEGORIES} />}
         {view === 'settings' && (
           <SettingsView 
             habits={habits} 

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, XCircle } from 'lucide-react';
+import HabitIcon from '../habitIcons.jsx';
 
 const MonthView = React.memo(function MonthView({ habits, completions, currentDate, setCurrentDate, toggleHabit, getDateKey }) {
   if (!habits || habits.length === 0) {
@@ -104,7 +105,7 @@ const MonthView = React.memo(function MonthView({ habits, completions, currentDa
       const startKey = getDateKey(start);
       const endKey = getDateKey(end);
       if (habitStart > endKey) {
-        return `${habit.icon} 0/${required}`;
+        return `${habit.name} 0/${required}`;
       }
       let count = 0;
       for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
@@ -112,7 +113,7 @@ const MonthView = React.memo(function MonthView({ habits, completions, currentDa
         if (dateKey < habitStart) continue;
         if (completions[dateKey]?.[habit.id]) count += 1;
       }
-      return `${habit.icon} ${count}/${required}`;
+      return `${habit.name} ${count}/${required}`;
     }).join(' • ');
   }
 
@@ -223,7 +224,7 @@ const MonthView = React.memo(function MonthView({ habits, completions, currentDa
                         </div>
                       )}
                       {isMissed && (
-                        <div className="text-[10px] text-red-400">❌</div>
+                        <XCircle className="w-3 h-3 text-red-400" />
                       )}
                     </div>
                   );
@@ -285,7 +286,7 @@ const MonthView = React.memo(function MonthView({ habits, completions, currentDa
               <div key={habit.id} className="bg-slate-700/30 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">{habit.icon}</span>
+                    <HabitIcon name={habit.icon} className="w-6 h-6" />
                     <span className="font-medium">{habit.name}</span>
                   </div>
                   <span className="text-slate-300">{habitCompletions}/{habitPossibleDays} days</span>

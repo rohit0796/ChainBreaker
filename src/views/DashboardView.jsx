@@ -1,6 +1,7 @@
 import React from 'react';
-import { Target, Flame, Zap, CheckCircle2, Circle, TrendingUp } from 'lucide-react';
+import { Target, Flame, Zap, CheckCircle2, Circle, TrendingUp, Skull } from 'lucide-react';
 import StatCard from '../components/StatCard.jsx';
+import HabitIcon from '../habitIcons.jsx';
 
 const DashboardView = React.memo(function DashboardView({ habits, completions, stats, toggleHabit, getDateKey, quote }) {
   function startOfWeek(date) {
@@ -49,7 +50,7 @@ const DashboardView = React.memo(function DashboardView({ habits, completions, s
       {stats.currentMissStreak > 0 && (
         <div className="bg-gradient-to-r from-red-900 to-red-800 border-2 border-red-500 rounded-2xl p-6 animate-pulse">
           <div className="flex items-center gap-4">
-            <div className="text-6xl">💀</div>
+            <Skull className="w-16 h-16 text-red-300 shrink-0" />
             <div>
               <h3 className="text-2xl font-bold text-red-200">MISS STREAK: {stats.currentMissStreak} WEEKS</h3>
               <p className="text-red-300 mt-1">
@@ -95,7 +96,7 @@ const DashboardView = React.memo(function DashboardView({ habits, completions, s
             return (
               <div key={habit.id} className="bg-slate-700/30 rounded-xl p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl">{habit.icon}</span>
+                  <HabitIcon name={habit.icon} className="w-8 h-8" />
                   <div>
                     <h3 className="font-semibold">{habit.name}</h3>
                     <div className="flex items-center gap-2 text-sm text-slate-400">
@@ -140,7 +141,7 @@ const DashboardView = React.memo(function DashboardView({ habits, completions, s
               return (
                 <div key={habit.id} className="bg-slate-700/30 rounded-xl p-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-3xl">{habit.icon}</span>
+                    <HabitIcon name={habit.icon} className="w-8 h-8" />
                     <div className="min-w-0">
                       <h3 className="font-semibold truncate">{habit.name}</h3>
                       <div className="text-sm text-slate-400">
@@ -176,9 +177,9 @@ const DashboardView = React.memo(function DashboardView({ habits, completions, s
           <TrendingUp className="w-6 h-6 text-purple-400 mt-1" />
           <div>
             <h3 className="font-semibold text-lg mb-2">
-              {completedDailyToday === totalDailyToday ? "Perfect! 🎉" : 
-               completedDailyToday > 0 ? "Keep going! 💪" : 
-               stats.currentMissStreak > 0 ? "Time to turn this around! 🔥" :
+              {completedDailyToday === totalDailyToday ? "Perfect!" : 
+               completedDailyToday > 0 ? "Keep going!" : 
+               stats.currentMissStreak > 0 ? "Time to turn this around!" :
                "Ready to start your day?"}
             </h3>
             <p className="text-slate-300 leading-relaxed">

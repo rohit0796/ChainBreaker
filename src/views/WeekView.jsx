@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
+import HabitIcon from '../habitIcons.jsx';
 
 const WeekView = React.memo(function WeekView({ habits, completions, currentDate, setCurrentDate, toggleHabit, getDateKey }) {
   if (!habits || habits.length === 0) {
@@ -114,7 +115,7 @@ const WeekView = React.memo(function WeekView({ habits, completions, currentDate
               <div key={habit.id} className="bg-slate-700/30 rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">{habit.icon}</span>
+                    <HabitIcon name={habit.icon} className="w-7 h-7" />
                     <div>
                       <h3 className="font-semibold">{habit.name}</h3>
                       <span className="text-sm text-slate-400">{weekCompletions}/{required} this week</span>
@@ -122,7 +123,7 @@ const WeekView = React.memo(function WeekView({ habits, completions, currentDate
                   </div>
                   {required > 0 && (
                     <div className={`text-sm font-medium ${weekIsPast ? (weekCompletions >= required ? 'text-green-400' : 'text-red-400') : 'text-slate-300'}`}>
-                      {weekIsPast ? (weekCompletions >= required ? '✅ Done' : '❌ Missed') : `${remaining} left`}
+                      {weekIsPast ? (weekCompletions >= required ? <span className="flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> Done</span> : <span className="flex items-center gap-1"><XCircle className="w-4 h-4" /> Missed</span>) : `${remaining} left`}
                     </div>
                   )}
                 </div>
